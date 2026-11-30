@@ -145,7 +145,7 @@ async function main() {
   const haveName = new Set();
   for (const tour of ['atp', 'wta']) {
     for (const t of data[tour]) {
-      if (!t.winner) continue;
+      if (!t.winner || t.level === 'team') continue; // team events are won by nations
       byTour[tour].add(t.winner);
       if (t.runner_up) byTour[tour].add(t.runner_up);
       if (t.winner_full) haveName.add(t.winner);

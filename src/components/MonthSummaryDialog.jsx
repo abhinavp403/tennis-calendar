@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { levelLabel } from '../utils/levels.js';
 
 const LEVEL_STYLES = {
   2000: { bg: '#2e1065', border: '#a78bfa', text: '#ede9fe' },
@@ -6,6 +7,7 @@ const LEVEL_STYLES = {
   1000: { bg: '#92400e', border: '#ca8a04', text: '#fde68a' },
   500:  { bg: '#1e3a5f', border: '#3b82f6', text: '#93c5fd' },
   250:  { bg: '#1f2937', border: '#6b7280', text: '#d1d5db' },
+  team: { bg: '#0f3d3a', border: '#14b8a6', text: '#99f6e4' },
 };
 
 export default function MonthSummaryDialog({ monthLabel, completedTournaments, tour, onClose }) {
@@ -103,7 +105,7 @@ export default function MonthSummaryDialog({ monthLabel, completedTournaments, t
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {t.level}
+                        {levelLabel(t.level)}
                       </span>
                       <span style={{ fontSize: '16px', fontWeight: '700', color: 'white' }}>
                         {t.name}

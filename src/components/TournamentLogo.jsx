@@ -7,6 +7,7 @@ const LEVEL_STYLES = {
   1000: { bg: '#7c2d0a', border: '#f59e0b', text: '#fde68a', glow: 'rgba(245,158,11,0.5)' },
   500:  { bg: '#1e3a8a', border: '#60a5fa', text: '#bfdbfe', glow: 'rgba(96,165,250,0.4)' },
   250:  { bg: '#1f2937', border: '#9ca3af', text: '#e5e7eb', glow: 'rgba(156,163,175,0.25)' },
+  team: { bg: '#0f3d3a', border: '#14b8a6', text: '#99f6e4', glow: 'rgba(20,184,166,0.4)' },
 };
 
 const DATE_ICON = { start: '🏁', end: '🏆' };
@@ -58,7 +59,9 @@ export default function TournamentLogo({ tournament, tour }) {
       onMouseLeave={() => setShowTooltip(false)}
     >
       {/* Logo or fallback badge */}
-      {!imgError ? (
+      {/* No logo file (e.g. the team events) → straight to the initials badge,
+          rather than requesting ./logos/undefined and falling back on the 404. */}
+      {tournament.logo && !imgError ? (
         <div style={{ position: 'relative', width: '36px', height: '36px' }}>
           <img
             src={logoSrc}
@@ -159,7 +162,7 @@ export default function TournamentLogo({ tournament, tour }) {
                 padding: '1px 5px',
               }}
             >
-              {tournament.level === 2000 ? 'Grand Slam' : tournament.level === 1500 ? `${(tour ?? '').toUpperCase()} Finals`.trim() || 'Finals' : tournament.level}
+              {tournament.level === 'team' ? 'Team event' : tournament.level === 2000 ? 'Grand Slam' : tournament.level === 1500 ? `${(tour ?? '').toUpperCase()} Finals`.trim() || 'Finals' : tournament.level}
             </span>
             <span style={{ fontSize: '11px', color: '#9ca3af' }}>
               {DATE_ICON[tournament.dateType]}{' '}

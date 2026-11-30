@@ -38,10 +38,11 @@ LEVEL_LABELS = {
     1000: "1000",
     500:  "500",
     250:  "250",
+    "team": "Team",
 }
 
 
-def level_label(level: int) -> str:
+def level_label(level) -> str:
     return LEVEL_LABELS.get(level, str(level))
 
 

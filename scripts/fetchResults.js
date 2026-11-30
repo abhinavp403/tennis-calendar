@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import { updateGistContent, fetchGistFiles } from './updateGist.js';
+import { IOC_TO_ISO2 } from '../src/utils/flags.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_PATH = path.join(__dirname, '../data/tournaments.json');
@@ -258,6 +259,55 @@ async function fetchResultForTournament(tournament, tour) {
   return null;
 }
 
+// ─── Team events (Davis Cup / Billie Jean King Cup Finals) ──────────────────
+//
+// Won by nations, so the result is two countries and a tie score ("2–1"), not
+// a singles final. Both events' Finals pages carry the deciding tie in a
+// "=== Final ===" section as a box with team codes and per-team scores:
+//
+//   {{Davis Cup Finals box |team1=ITA |team2=ESP |score1=2 |score2=1 … }}
+//   {{FedCupbox3           |team1=UKR |team2=CZE |score1=0 |score2=2 … }}
+
+// Tennis names that differ from Intl's English country names.
+const TEAM_NAME = { CZE: 'Czech Republic', GBR: 'Great Britain', TPE: 'Chinese Taipei' };
+const regionName = new Intl.DisplayNames(['en'], { type: 'region' });
+
+export function teamName(code) {
+  if (TEAM_NAME[code]) return TEAM_NAME[code];
+  const iso2 = IOC_TO_ISO2[code];
+  return iso2 ? regionName.of(iso2) : code;
+}
+
+/** The deciding tie from a Finals page's wikitext, or null. */
+export function parseFinalTie(wikitext) {
+  const start = wikitext?.search(/^=+\s*Final\s*=+\s*$/m);
+  if (start == null || start < 0) return null;
+  const section = wikitext.slice(start).split(/^==[^=].*==\s*$/m)[0]; // up to the next level-2 heading
+  const field = k => section.match(new RegExp(`\\|\\s*${k}\\s*=\\s*([^|\\n<]*)`))?.[1]?.trim();
+  const [team1, team2] = [field('team1'), field('team2')];
+  const [score1, score2] = [Number(field('score1')), Number(field('score2'))];
+  if (!/^[A-Z]{3}$/.test(team1 ?? '') || !/^[A-Z]{3}$/.test(team2 ?? '')) return null;
+  if (!Number.isInteger(score1) || !Number.isInteger(score2) || score1 === score2) return null;
+  const [win, lose] = score1 > score2 ? [team1, team2] : [team2, team1];
+  return {
+    winner: teamName(win), runner_up: teamName(lose),
+    winner_code: win, runner_up_code: lose,
+    score: `${Math.max(score1, score2)}–${Math.min(score1, score2)}`,
+  };
+}
+
+async function fetchTeamResult(tournament) {
+  const year = tournament.end.slice(0, 4);
+  // "Billie Jean King Cup finals" is lower-case on Wikipedia, "Davis Cup Finals"
+  // isn't — try both (titles are case-sensitive after the first letter).
+  const titles = [`${year} ${tournament.name}`, `${year} ${tournament.name.replace(/Finals$/, 'finals')}`];
+  for (const title of [...new Set(titles)]) {
+    const tie = parseFinalTie(await getWikitext(title));
+    if (tie) return tie;
+  }
+  return null;
+}
+
 export async function fetchMissingResults(dataPath = DATA_PATH) {
   // Read from the local cache when present (the Electron app passes its userData
   // path); otherwise pull the live Gist (CLI / launchd — there is no repo data/).
@@ -280,7 +330,9 @@ export async function fetchMissingResults(dataPath = DATA_PATH) {
       const action = tournament.winner ? 'Re-verifying' : 'Fetching';
       console.log(`${action} result for: ${tournament.name} (${tournament.end})`);
       try {
-        const result = await fetchResultForTournament(tournament, tour);
+        const result = tournament.level === 'team'
+          ? await fetchTeamResult(tournament)
+          : await fetchResultForTournament(tournament, tour);
         if (result) {
           const changed =
             tournament.winner !== result.winner ||
@@ -293,6 +345,11 @@ export async function fetchMissingResults(dataPath = DATA_PATH) {
             tournament.winner = result.winner;
             tournament.runner_up = result.runner_up;
             tournament.score = result.score;
+            // Team events also keep the nations' IOC codes (for flags).
+            if (result.winner_code) {
+              tournament.winner_code = result.winner_code;
+              tournament.runner_up_code = result.runner_up_code;
+            }
             updated = true;
           }
         }

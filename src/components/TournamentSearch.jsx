@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-
-const levelLabel = level => {
-  if (level === 2000) return 'Grand Slam';
-  if (level === 1500) return 'Finals';
-  return String(level);
-};
+import { levelLabel } from '../utils/levels.js';
 
 // Searches both tours; selecting a result switches tour + month and flashes the cell.
 export default function TournamentSearch({ allData, onJump }) {

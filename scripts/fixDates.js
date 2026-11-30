@@ -283,6 +283,8 @@ export async function fixTournamentDates(dataPath = DATA_PATH) {
       // lookback keeps just-finished events in scope so a rain-delayed finish
       // still gets corrected.
       if (tournament.end < lookbackStr || tournament.end > cutoffStr) continue;
+      // Team events have no singles final, which is what this check reads.
+      if (tournament.level === 'team') continue;
 
       console.log(`Checking: ${tour.toUpperCase()} ${tournament.name} (current end: ${tournament.end})`);
       try {

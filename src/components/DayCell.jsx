@@ -11,14 +11,17 @@ const LEVEL_ACCENT = {
   1000: { border: '#b45309', glow: 'rgba(245,158,11,0.15)' },
   500:  { border: '#1d4ed8', glow: 'rgba(59,130,246,0.12)' },
   250:  { border: '#374151', glow: 'rgba(107,114,128,0.08)' },
+  team: { border: '#0f766e', glow: 'rgba(20,184,166,0.15)' },
 };
 
 export default function DayCell({ day, dateStr, tournaments, isToday, tour, flash }) {
   const ringColor = TOUR_RING[tour];
 
   // Pick the highest-level tournament for cell accent
-  const topLevel = tournaments.reduce((max, t) => Math.max(max, t.level ?? 0), 0);
-  const accent = LEVEL_ACCENT[topLevel];
+  // (Team events carry level "team", not a number — Math.max would turn it into
+  // NaN — so rank the numeric tiers and fall back to teal for a team-only day.)
+  const topLevel = tournaments.reduce((max, t) => (typeof t.level === 'number' ? Math.max(max, t.level) : max), 0);
+  const accent = LEVEL_ACCENT[topLevel] ?? (tournaments.some(t => t.level === 'team') ? LEVEL_ACCENT.team : undefined);
 
   const hasTournament = tournaments.length > 0;
   const isWeekend = new Date(dateStr).getDay() === 0 || new Date(dateStr).getDay() === 6;
