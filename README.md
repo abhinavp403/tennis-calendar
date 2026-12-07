@@ -123,7 +123,7 @@ https://raw.githubusercontent.com/abhinavp403/tennis-calendar/main/tennis_calend
 - **Apple Calendar**: File → New Calendar Subscription → paste the link above
 - **Outlook**: Add calendar → From internet → paste the link above
 
-The feed is regenerated straight after each data update (every 6 hours), so when a tournament finishes, the winner, runner-up, and score appear in the event description within hours.
+The feed is regenerated once a day (13:53 UTC), so when a tournament finishes, the winner, runner-up, and score appear in the event description by the next day. It pauses in December, when there are no tournaments, and resumes in January.
 
 **One-time download (static snapshot):**
 

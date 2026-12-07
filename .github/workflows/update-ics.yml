@@ -3,23 +3,27 @@ name: Update Calendar (.ics)
 # Regenerates tennis_calendar.ics (the subscribable feed) from the Gist and
 # commits it back to the repo, where GitHub serves it over raw.githubusercontent.
 #
-# Runs 30 minutes after each Daily Data Update pass (which takes ~1 min), so the
-# feed reflects results the same cycle they land. Both workflows are delayed by
-# the same amount when GitHub runs them late, so the offset holds in practice.
-# feed reflects results the same run they land. It used to trigger on pushes to
-# data/tournaments.json, but that file was removed when the app moved to
-# Gist-only data, so it never fired again and the feed sat frozen —
-# export_ics.py reads the Gist directly, not the repo.
+# Runs once a day at 13:53 UTC (8:53 AM US Eastern in winter). By then the
+# Daily Data Update has made its 01:23 pass, which catches the previous day's
+# finals, and its 07:23 catch-up pass — with room to spare even when GitHub
+# starts those runs a few hours late. It's also 30 minutes after the 13:23 pass.
+# Most days nothing changes and nothing is committed (see below); real changes
+# come about twice a week, after weekend finals, so four checks a day bought
+# little.
 #
+# Skips December (months 1-11 below): the tour season ends in November, so
+# there is nothing to update. It resumes on its own on 1 January. Run it by
+# hand from the Actions tab (workflow_dispatch) if it's ever needed then.
+#
+# History: it used to trigger on pushes to data/tournaments.json, but that file
+# was removed when the app moved to Gist-only data, so it never fired again and
+# the feed sat frozen — export_ics.py reads the Gist directly, not the repo.
 # A `workflow_run` chain off "Daily Data Update" would express the dependency
 # better, but it never fired in practice; a plain schedule is predictable.
 
 on:
   schedule:
-    - cron: "53 1 * * *"
-    - cron: "53 7 * * *"
-    - cron: "53 13 * * *"
-    - cron: "53 19 * * *"
+    - cron: "53 13 * 1-11 *"
   workflow_dispatch:
 
 permissions:
