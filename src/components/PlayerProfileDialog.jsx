@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { countryFlag } from '../utils/flags.js';
+import { levelLabel, levelColor } from '../utils/levels.js';
 
 const SURFACE_META = {
   Hard:          { short: 'Hard',   color: '#3b82f6', bg: 'rgba(59,130,246,0.15)' },
@@ -7,17 +8,6 @@ const SURFACE_META = {
   Clay:          { short: 'Clay',   color: '#f97316', bg: 'rgba(249,115,22,0.15)' },
   Grass:         { short: 'Grass',  color: '#22c55e', bg: 'rgba(34,197,94,0.15)' },
 };
-
-const levelLabel = level => {
-  if (level === 2000) return 'Grand Slam';
-  if (level === 1500) return 'Finals';
-  if (level === 1000 || level === 500 || level === 250) return String(level);
-  return level != null ? String(level) : '';
-};
-
-// The app's tier colours (see the calendar legend): Grand Slam / Finals violet,
-// 1000 amber, 500 blue, 250 grey.
-const LEVEL_COLOR = { 2000: '#a78bfa', 1500: '#a78bfa', 1000: '#f59e0b', 500: '#3b82f6', 250: '#8b8fa8' };
 
 // Shared look for the level and surface tags on each tournament row.
 const tagStyle = (color, bg) => ({
@@ -114,7 +104,7 @@ export default function PlayerProfileDialog({ stat, profile, tour, monthLabel, o
       {/* Level, then surface — same tag style, each in its own colour */}
       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
         {levelLabel(t.level) && (
-          <span style={tagStyle(LEVEL_COLOR[t.level] ?? '#8b8fa8', `${LEVEL_COLOR[t.level] ?? '#8b8fa8'}26`)}>
+          <span style={tagStyle(levelColor(t.level), `${levelColor(t.level)}26`)}>
             {levelLabel(t.level)}
           </span>
         )}
@@ -202,6 +192,9 @@ export default function PlayerProfileDialog({ stat, profile, tour, monthLabel, o
             display: 'grid',
             gridTemplateColumns: 'repeat(4, 1fr)',
             gap: '8px',
+            // Bottom-align: on a phone "Finals Win %" / "Best Surface" wrap to two
+            // lines while "Titles" doesn't, which would stagger the numbers.
+            alignItems: 'end',
             padding: '18px 28px',
             borderBottom: '1px solid #1e1e30',
             flexShrink: 0,
@@ -209,7 +202,7 @@ export default function PlayerProfileDialog({ stat, profile, tour, monthLabel, o
         >
           <Stat label="Titles" value={stat.wins} accent={accentColor} icon="🏆" />
           <Stat label="Finals"  value={stat.total} accent="#e5e7eb" icon="🎾" />
-          <Stat label="Win %"   value={`${winRate}%`} accent={winRate >= 50 ? accentColor : '#9ca3af'} />
+          <Stat label="Finals Win %" value={`${winRate}%`} accent={winRate >= 50 ? accentColor : '#9ca3af'} />
           <Stat
             label="Best Surface"
             value={bestSurface ? (SURFACE_META[bestSurface]?.short || bestSurface) : '—'}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import PlayerProfileDialog from './PlayerProfileDialog.jsx';
 import { buildPlayerStats } from '../utils/playerStats.js';
 import { countryFlag } from '../utils/flags.js';
+import { levelLabel, levelColor } from '../utils/levels.js';
 
 const SURFACE_META = {
   Hard:          { short: 'Hard',   color: '#3b82f6', bg: 'rgba(59,130,246,0.15)' },
@@ -19,22 +20,25 @@ export default function PlayerStatsDialog({ monthLabel, completedTournaments, to
   const showTooltip = (e, stat) => {
     if (stat.winsList.length === 0 && stat.runnerUpList.length === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    // Rough estimate (scaled with the tooltip's text, ×1.25): 28px header +
-    // 23px per entry + 18px section gap if both lists present
+    // Rough height, to decide above/below: surface chips 38 + a 26px heading
+    // per list + 31px per entry + 25px rule between the lists + 30px padding.
+    const lists = (stat.winsList.length > 0) + (stat.runnerUpList.length > 0);
     const estHeight =
-      28 + stat.winsList.length * 23 + stat.runnerUpList.length * 23 +
-      (stat.winsList.length > 0 && stat.runnerUpList.length > 0 ? 18 : 0) +
-      30; // padding
+      38 + lists * 26 + (stat.winsList.length + stat.runnerUpList.length) * 31 +
+      (lists === 2 ? 25 : 0) + 30;
+    // Prefer below the name; go above only if there's more room there. Then
+    // clamp so the whole tooltip stays on screen — choosing "above" without
+    // checking the space above let tall tooltips run off the top edge.
+    const margin = 8;
     const spaceBelow = window.innerHeight - rect.bottom;
-    const placeAbove = spaceBelow < estHeight + 16;
+    const spaceAbove = rect.top;
+    const placeAbove = spaceBelow < estHeight + 16 && spaceAbove > spaceBelow;
+    const top = placeAbove
+      ? Math.max(rect.top - 6, estHeight + margin)                              // bottom edge, translated up
+      : Math.max(margin, Math.min(rect.bottom + 6, window.innerHeight - estHeight - margin));
     // Keep the tooltip (maxWidth 400px) from overflowing the right viewport edge
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - 408));
-    setHoveredPlayer({
-      name: stat.name,
-      left,
-      top: placeAbove ? rect.top - 6 : rect.bottom + 6,
-      placeAbove,
-    });
+    const left = Math.max(margin, Math.min(rect.left, window.innerWidth - 408));
+    setHoveredPlayer({ name: stat.name, left, top, placeAbove });
   };
 
   const hideTooltip = () => setHoveredPlayer(null);
@@ -48,13 +52,6 @@ export default function PlayerStatsDialog({ monthLabel, completedTournaments, to
   }, [onClose, selectedPlayer]);
 
   const accentColor = tour === 'atp' ? '#0066cc' : '#be398d';
-
-  const levelLabel = level => {
-    if (level === 2000) return 'Grand Slam';
-    if (level === 1500) return 'Finals';
-    if (level === 1000 || level === 500 || level === 250) return String(level);
-    return level != null ? String(level) : '';
-  };
 
   // Aggregate + rank players (level-weighted points). Shared with the header
   // player search so both surface an identical leaderboard.
@@ -267,8 +264,8 @@ export default function PlayerStatsDialog({ monthLabel, completedTournaments, to
               backgroundColor: '#0c0c14',
               border: `1px solid ${accentColor}`,
               borderRadius: '8px',
-              padding: '12px 15px',
-              minWidth: '288px',
+              padding: '14px 18px',
+              minWidth: '300px',
               maxWidth: '400px',
               boxShadow: '0 6px 24px rgba(0,0,0,0.7)',
               fontWeight: '500',
@@ -277,7 +274,7 @@ export default function PlayerStatsDialog({ monthLabel, completedTournaments, to
           >
             {/* Surface specialization chips */}
             {(stat.wins > 0 || stat.runnerUp > 0) && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}>
                 {Object.entries(SURFACE_META).map(([key, meta]) => {
                   const w = stat.surfaceWins?.[key] || 0;
                   const f = stat.surfaceFinals?.[key] || 0;
@@ -299,30 +296,54 @@ export default function PlayerStatsDialog({ monthLabel, completedTournaments, to
               </div>
             )}
             {stat.winsList.length > 0 && (
-              <div style={{ marginBottom: stat.runnerUpList.length > 0 ? '8px' : 0 }}>
-                <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#fde68a', letterSpacing: '0.5px', marginBottom: '4px' }}>
+              <div style={{ marginBottom: stat.runnerUpList.length > 0 ? '12px' : 0 }}>
+                <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#fde68a', letterSpacing: '0.5px', marginBottom: '6px' }}>
                   🏆 WINS ({stat.winsList.length})
                 </div>
                 {stat.winsList.map((t, i) => (
-                  <div key={`w-${i}`} style={{ fontSize: '15px', color: '#e5e7eb', lineHeight: '1.5' }}>
-                    {t.name}
+                  <div
+                    key={`w-${i}`}
+                    style={{
+                      display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center',
+                      gap: '16px', padding: '4px 0', fontSize: '15px', color: '#e5e7eb',
+                    }}
+                  >
+                    <span>{t.name}</span>
                     {t.level != null && (
-                      <span style={{ color: '#6b7280', fontWeight: '500' }}> · {levelLabel(t.level)}</span>
+                      <span style={{
+                        fontSize: '11.5px', fontWeight: '700', letterSpacing: '0.3px', whiteSpace: 'nowrap',
+                        padding: '2px 8px', borderRadius: '4px',
+                        color: levelColor(t.level), background: `${levelColor(t.level)}26`,
+                      }}>
+                        {levelLabel(t.level)}
+                      </span>
                     )}
                   </div>
                 ))}
               </div>
             )}
             {stat.runnerUpList.length > 0 && (
-              <div>
-                <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#9ca3af', letterSpacing: '0.5px', marginBottom: '4px' }}>
+              <div style={stat.winsList.length > 0 ? { borderTop: '1px solid #1e1e30', paddingTop: '12px' } : undefined}>
+                <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#9ca3af', letterSpacing: '0.5px', marginBottom: '6px' }}>
                   🥈 RUNNER-UP ({stat.runnerUpList.length})
                 </div>
                 {stat.runnerUpList.map((t, i) => (
-                  <div key={`r-${i}`} style={{ fontSize: '15px', color: '#c4c4d4', lineHeight: '1.5' }}>
-                    {t.name}
+                  <div
+                    key={`r-${i}`}
+                    style={{
+                      display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center',
+                      gap: '16px', padding: '4px 0', fontSize: '15px', color: '#c4c4d4',
+                    }}
+                  >
+                    <span>{t.name}</span>
                     {t.level != null && (
-                      <span style={{ color: '#6b7280', fontWeight: '500' }}> · {levelLabel(t.level)}</span>
+                      <span style={{
+                        fontSize: '11.5px', fontWeight: '700', letterSpacing: '0.3px', whiteSpace: 'nowrap',
+                        padding: '2px 8px', borderRadius: '4px',
+                        color: levelColor(t.level), background: `${levelColor(t.level)}26`,
+                      }}>
+                        {levelLabel(t.level)}
+                      </span>
                     )}
                   </div>
                 ))}
