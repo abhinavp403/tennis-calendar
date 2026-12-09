@@ -20,11 +20,16 @@ export default function TournamentSearch({ allData, onJump }) {
   }, []);
 
   const q = query.trim().toLowerCase();
+  // Every season is in the data, so each event matches once per year: list the
+  // current season first, then the nearest ones (sort is stable, so the
+  // ATP-then-WTA, by-date order holds within a season).
+  const thisYear = dayjs().year();
+  const seasonDistance = t => Math.abs(Number(t.start.slice(0, 4)) - thisYear);
   const results = q.length < 1 ? [] : ['atp', 'wta'].flatMap(tour =>
     (allData?.[tour] ?? [])
       .filter(t => t.name.toLowerCase().includes(q) || (t.location ?? '').toLowerCase().includes(q))
       .map(t => ({ ...t, tour }))
-  ).slice(0, 8);
+  ).sort((a, b) => seasonDistance(a) - seasonDistance(b)).slice(0, 8);
 
   const select = t => {
     setQuery('');
@@ -114,7 +119,7 @@ export default function TournamentSearch({ allData, onJump }) {
                     {t.name}
                   </div>
                   <div style={{ fontSize: '10px', color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {t.location} · {dayjs(t.start).format('MMM D')}–{dayjs(t.end).format('MMM D')} · {levelLabel(t.level)}
+                    {t.location} · {dayjs(t.start).format('MMM D')}–{dayjs(t.end).format('MMM D, YYYY')} · {levelLabel(t.level)}
                   </div>
                 </div>
               </div>

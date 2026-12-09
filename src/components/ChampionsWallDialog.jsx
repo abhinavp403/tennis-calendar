@@ -41,7 +41,9 @@ function CardLogo({ tournament }) {
   );
 }
 
-export default function ChampionsWallDialog({ tournaments, tour, onClose }) {
+// `season` is the year being viewed — tournaments.json holds every season, so
+// the wall shows one at a time (navigate to a 2026 month to see 2026's wall).
+export default function ChampionsWallDialog({ tournaments, tour, season, onClose }) {
   useEffect(() => {
     const handler = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', handler);
@@ -53,7 +55,7 @@ export default function ChampionsWallDialog({ tournaments, tour, onClose }) {
 
   const completed = tournaments
     // Team events are won by nations — this wall and its counts are per player.
-    .filter(t => t.winner && !isTeamEvent(t) && dayjs(t.end).isBefore(today))
+    .filter(t => t.winner && !isTeamEvent(t) && dayjs(t.end).isBefore(today) && dayjs(t.end).year() === season)
     .sort((a, b) => (a.end > b.end ? 1 : -1));
 
   // Season summary
@@ -104,10 +106,10 @@ export default function ChampionsWallDialog({ tournaments, tour, onClose }) {
         >
           <div>
             <div style={{ fontSize: '22.5px', fontWeight: '700', color: 'white' }}>
-              🏆 Champions Wall — 2026
+              🏆 Champions Wall — {season}
             </div>
             <div style={{ fontSize: '14px', color: '#6b7280', marginTop: '2px', letterSpacing: '0.3px' }}>
-              Every {tour.toUpperCase()} title winner of the season so far
+              Every {tour.toUpperCase()} title winner of the {season} season{season >= today.year() ? ' so far' : ''}
             </div>
           </div>
           <button

@@ -1,6 +1,6 @@
-# 🎾 Tennis Calendar 2026
+# 🎾 Tennis Calendar
 
-A desktop app built with **Electron + React + Vite** that displays the full 2026 ATP and WTA tour schedules on an interactive calendar, including final results, player stats, and rankings.
+A desktop app built with **Electron + React + Vite** that displays the ATP and WTA tour schedules (2026 and 2027 seasons) on an interactive calendar, including final results, player stats, and rankings.
 
 ![Tennis Calendar](https://img.shields.io/badge/Electron-React-blue?logo=electron) ![License](https://img.shields.io/badge/license-ISC-green)
 
@@ -8,7 +8,7 @@ A desktop app built with **Electron + React + Vite** that displays the full 2026
 
 ## Features
 
-- 📅 **Monthly calendar view** — navigate through the full 2026 season month by month
+- 📅 **Monthly calendar view** — navigate through each season month by month
 - 🏆 **Tournament final-day markers** — each tournament appears on its final day with a logo/badge
 - 🎾 **Grand Slam highlighting** — Grand Slams appear in distinct violet/purple with finals results (winner, runner-up, score)
 - 🔍 **Search** — jump to any tournament, or find a player by first *or* last name and open their profile

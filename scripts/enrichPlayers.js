@@ -102,7 +102,11 @@ function countryFromArticle(wikitext) {
  */
 async function loadTourFlags() {
   const out = { atp: {}, wta: {} };
-  for (const [tour, page] of [['atp', '2026 ATP Tour'], ['wta', '2026 WTA Tour']]) {
+  // This season's page first, then last season's — early in January the new
+  // page is sparse while last season's finalists may still need a country.
+  const year = new Date().getUTCFullYear();
+  const pages = [year, year - 1].flatMap(y => [['atp', `${y} ATP Tour`], ['wta', `${y} WTA Tour`]]);
+  for (const [tour, page] of pages) {
     const w = await wikiText(page);
     if (!w) continue;
     const re = /\{\{flagicon\|([A-Z]{3})\}\}\s*\[\[([^\]]+?)\]\]/g;

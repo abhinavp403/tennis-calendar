@@ -157,7 +157,8 @@ export default function App() {
 
   const monthLabel = currentDate.format('MMMM YYYY');
   const isAtp = tour === 'atp';
-  const isMinMonth = currentDate.year() === 2026 && currentDate.month() === 0;
+  // Back stops at January of the earliest season in the data (pickerYears is sorted).
+  const isMinMonth = currentDate.year() <= pickerYears[0] && currentDate.month() === 0;
   const accentColor = isAtp ? '#3388ff' : '#e060aa';
 
   return (
@@ -459,6 +460,7 @@ export default function App() {
       {showChampionsWall && (
         <ChampionsWallDialog
           tournaments={tourTournaments}
+          season={currentDate.year()}
           tour={tour}
           onClose={() => setShowChampionsWall(false)}
         />

@@ -132,14 +132,17 @@ def main():
     data = load_data()
 
     now_stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    # Every season in the data, e.g. "2026–2027" — the feed spans them all.
+    years = sorted({t["start"][:4] for tour in ("atp", "wta") for t in data.get(tour, [])})
+    seasons = years[0] if len(years) == 1 else f"{years[0]}–{years[-1]}"
 
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//tennis-calendar//EN",
         "CALSCALE:GREGORIAN",
-        "X-WR-CALNAME:Tennis Calendar 2026",
-        "X-WR-CALDESC:ATP and WTA tournament schedule for 2026",
+        "X-WR-CALNAME:Tennis Calendar",
+        f"X-WR-CALDESC:ATP and WTA tournament schedule ({seasons})",
         "X-WR-TIMEZONE:UTC",
     ]
 
