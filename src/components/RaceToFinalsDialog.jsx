@@ -85,7 +85,15 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
   }, [onClose, showInfo]);
 
   const accentColor = tour === 'atp' ? '#3388ff' : '#e060aa';
-  const players = race?.players ?? [];
+  // race.json keeps one season. Show it only for the current season, so last
+  // year's final standings don't sit under the new season's Finals in January
+  // (older race.json files without `season` are taken as current).
+  const season = dayjs().year();
+  const isCurrentSeason = race?.season == null || race.season === season;
+  const players = isCurrentSeason ? (race?.players ?? []) : [];
+  // Once the Finals are over the race is settled; Wikipedia also drops its
+  // "as of" marker then, so label the standings as final instead.
+  const isFinal = players.length > 0 && finals && dayjs(finals.end).isBefore(dayjs(), 'day');
   const leaderPts = players[0]?.points || 1;
   const cutoffPts = players.find(p => p.rank === CUTOFF)?.points;
   const firstOutPts = players.find(p => p.rank === CUTOFF + 1)?.points;
@@ -133,7 +141,9 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
             </div>
             <div style={{ fontSize: '14px', color: '#6b7280', marginTop: '2px' }}>
               {players.length > 0 ? `Top ${players.length} ` : ''}{tour.toUpperCase()} Singles
-              {race?.asOf && <> · as of {dayjs(race.asOf).format('MMM D')}</>}
+              {isFinal
+                ? <> · Final standings</>
+                : race?.asOf && players.length > 0 && <> · as of {dayjs(race.asOf).format('MMM D')}</>}
             </div>
             {finalsLine && (
               <div style={{ fontSize: '14px', color: accentColor, marginTop: '2px', fontWeight: '600' }}>
@@ -158,7 +168,7 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
 
         {players.length === 0 ? (
           <div style={{ padding: '40px 25px', textAlign: 'center', color: '#6b7280', fontSize: '16px' }}>
-            Race standings aren't available yet.
+            The {season} race starts once the first tournaments are played.
           </div>
         ) : (
           <>

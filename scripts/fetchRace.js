@@ -4,11 +4,15 @@
  * "<year> ATP Finals" / "<year> WTA Finals" pages, and stores the top 10 as
  * race.json in the Gist:
  *
- *   { atp: { asOf: "2026-09-14", players: [{ rank, name, country, points,
- *            tournaments, titles, qualified }] }, wta: { ... } }
+ *   { atp: { season: 2026, asOf: "2026-09-14", players: [{ rank, name, country,
+ *            points, tournaments, titles, qualified }] }, wta: { ... } }
  *
  * Unlike rankings.json this keeps only the latest snapshot — the race resets
  * every January, so history isn't useful. Runs daily after fetchRankings.
+ * `season` is the year read (the current UTC year); the dialog hides standings
+ * from any other season. `asOf` comes from the {{as of}} marker above the
+ * table, which editors drop once the race is over — so it's null for a
+ * finished season.
  *
  *   node scripts/fetchRace.js                    # fetch + push to Gist
  *   SKIP_GIST_PUSH=1 node scripts/fetchRace.js   # dry run, print only
@@ -115,13 +119,28 @@ export function parseRace(wikitext) {
   const groups = columnGroups(header);
 
   const players = [];
+  let prevRank = null;
   for (const row of rows) {
-    const lines = row.split('\n').map(l => l.trim()).filter(Boolean);
-    // Rank cell: "|2", "| 3", "| bgcolor=gold | 1<sup>†</sup>"
-    const rankLine = lines[0]?.replace(/^\|\s*(?:[^|]*\|\s*)?/, '');
-    const rankMatch = rankLine?.match(/^(\d+)/);
-    if (!rankMatch) continue;
-    const rank = parseInt(rankMatch[1], 10);
+    let lines = row.split('\n').map(l => l.trim()).filter(Boolean);
+    // Tied players share one rank cell (`| rowspan=2 | 8`), so the second
+    // tied row starts straight with the player cell — it inherits the rank.
+    // Header rows (`! ...`) and the like never carry a player link here.
+    const tieRow = /^\|/.test(lines[0] ?? '') && /\[\[/.test(lines[0]) && /flagicon/i.test(lines[0]);
+    let rank, rankCell = '';
+    if (tieRow) {
+      if (prevRank == null) continue;
+      rank = prevRank;
+      lines = ['', ...lines];
+    } else {
+      // Rank cell: "|2", "| 3", "| bgcolor=gold | 1<sup>†</sup>",
+      // "| 10{{efn|Players with more points … withdrew}}" — cellContent keeps
+      // the number even when a footnote template follows it.
+      rankCell = lines[0] ?? '';
+      const rankMatch = cellContent(rankCell).match(/^(\d+)/);
+      if (!rankMatch) continue;
+      rank = parseInt(rankMatch[1], 10);
+    }
+    prevRank = rank;
 
     // Player cell: "{{flagicon|GER}} [[Alexander Zverev]]" or
     // "{{flagicon|}} [[2026 Aryna Sabalenka tennis season|Aryna Sabalenka]]"
@@ -158,12 +177,24 @@ export function parseRace(wikitext) {
       points,
       tournaments,
       titles,
-      qualified: /†/.test(lines[0]),
+      qualified: /†/.test(rankCell) || /†/.test(playerLine),
       ...(results && { results }),
     });
     if (players.length >= TOP_N) break;
   }
   return { asOf, players };
+}
+
+/**
+ * A race table is complete when it starts at rank 1 and each rank equals its
+ * position, except a tie, which repeats the previous rank on equal points.
+ * A skipped row (the parser missing a format) shows up as a gap — counting
+ * players alone would let "1–8, 10, 11" through.
+ */
+export function raceIsComplete(players) {
+  if (players.length < TOP_N || players[0].rank !== 1) return false;
+  return players.every((p, i) => i === 0 || p.rank === i + 1 ||
+    (p.rank === players[i - 1].rank && p.points === players[i - 1].points));
 }
 
 export async function fetchRace(year = new Date().getUTCFullYear()) {
@@ -177,11 +208,19 @@ export async function fetchRace(year = new Date().getUTCFullYear()) {
   for (const [tour, page] of [['atp', `${year} ATP Finals`], ['wta', `${year} WTA Finals`]]) {
     console.log(`Fetching ${page}...`);
     const race = parseRace(await getWikitext(page));
-    // Require a full top 10: a partial parse (Wikipedia format change) must
-    // not replace good data.
-    if (!race || race.players.length < TOP_N) {
-      console.error(`  ✗ ${tour.toUpperCase()} race parse failed (${race?.players.length ?? 0} players) — keeping previous`);
-      if (existing[tour]) out[tour] = existing[tour];
+    // Require a complete top 10: a partial parse (Wikipedia format change)
+    // must not replace good data — but only data from this same season. In
+    // early January the new page may not have a full table yet, and last
+    // season's final standings must not show under the new season's Finals.
+    if (!race || !raceIsComplete(race.players)) {
+      const ranks = race?.players.map(p => p.rank).join(',') || 'none';
+      if (existing[tour]?.season === year) {
+        console.error(`  ✗ ${tour.toUpperCase()} race parse incomplete (ranks ${ranks}) — keeping previous`);
+        out[tour] = existing[tour];
+      } else {
+        console.error(`  ✗ ${tour.toUpperCase()} race parse incomplete (ranks ${ranks}) — new season, storing empty ${year} race`);
+        out[tour] = { season: year, asOf: null, players: [] };
+      }
       continue;
     }
 
@@ -195,7 +234,7 @@ export async function fetchRace(year = new Date().getUTCFullYear()) {
       if (!p.country) p.country = playersJson[tour]?.[p.name] ?? rankCountry[p.name] ?? '';
     }
 
-    out[tour] = race;
+    out[tour] = { season: year, ...race };
     console.log(`  ✓ ${tour.toUpperCase()} race as of ${race.asOf}:`);
     for (const p of race.players) {
       console.log(`    ${String(p.rank).padStart(2)}${p.qualified ? '†' : ' '} ${p.name.padEnd(22)} ${p.country.padEnd(4)} ${p.points}`);
