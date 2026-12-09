@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { levelLabel } from '../utils/levels.js';
+import { seriesKey, representativeEdition } from '../utils/series.js';
 
-// Searches both tours; selecting a result switches tour + month and flashes the cell.
-export default function TournamentSearch({ allData, onJump }) {
+// Searches both tours, one row per tournament (not per season): clicking the
+// row switches tour + month to its current edition and flashes the cell; the
+// 🗓️ button opens the year-over-year history (onHistory).
+export default function TournamentSearch({ allData, onJump, onHistory }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -20,16 +23,29 @@ export default function TournamentSearch({ allData, onJump }) {
   }, []);
 
   const q = query.trim().toLowerCase();
-  // Every season is in the data, so each event matches once per year: list the
-  // current season first, then the nearest ones (sort is stable, so the
-  // ATP-then-WTA, by-date order holds within a season).
-  const thisYear = dayjs().year();
-  const seasonDistance = t => Math.abs(Number(t.start.slice(0, 4)) - thisYear);
-  const results = q.length < 1 ? [] : ['atp', 'wta'].flatMap(tour =>
-    (allData?.[tour] ?? [])
-      .filter(t => t.name.toLowerCase().includes(q) || (t.location ?? '').toLowerCase().includes(q))
-      .map(t => ({ ...t, tour }))
-  ).sort((a, b) => seasonDistance(a) - seasonDistance(b)).slice(0, 8);
+  // Every season is in the data, so group editions into one result per
+  // tournament (see utils/series.js). A tournament matches if any edition's
+  // name or city does, so a former name still finds it. Each result shows its
+  // current edition; order is ATP then WTA, by first appearance in the data
+  // (calendar order).
+  const results = q.length < 1 ? [] : ['atp', 'wta'].flatMap(tour => {
+    const groups = new Map();
+    for (const t of allData?.[tour] ?? []) {
+      const key = seriesKey(t);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
+    }
+    return [...groups.entries()]
+      .filter(([, eds]) => eds.some(t => t.name.toLowerCase().includes(q) || (t.location ?? '').toLowerCase().includes(q)))
+      .map(([key, eds]) => ({ ...representativeEdition(eds), tour, seriesKey: key, editionCount: eds.length }));
+  }).slice(0, 8);
+
+  const openHistory = t => {
+    setQuery('');
+    setOpen(false);
+    inputRef.current?.blur();
+    onHistory?.(t);
+  };
 
   const select = t => {
     setQuery('');
@@ -84,7 +100,7 @@ export default function TournamentSearch({ allData, onJump }) {
       {open && results.length > 0 && (
         <div
           style={{
-            position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 9000,
+            position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 9000,
             width: '300px', maxHeight: '320px', overflowY: 'auto',
             background: '#0c0c14', border: '1px solid #2a2a3a', borderRadius: '10px',
             boxShadow: '0 8px 32px rgba(0,0,0,0.8)',
@@ -95,7 +111,7 @@ export default function TournamentSearch({ allData, onJump }) {
             const isAtp = t.tour === 'atp';
             return (
               <div
-                key={`${t.tour}-${t.id}`}
+                key={`${t.tour}-${t.seriesKey}`}
                 onMouseEnter={() => setActiveIdx(i)}
                 onMouseDown={e => { e.preventDefault(); select(t); }}
                 style={{
@@ -122,6 +138,23 @@ export default function TournamentSearch({ allData, onJump }) {
                     {t.location} · {dayjs(t.start).format('MMM D')}–{dayjs(t.end).format('MMM D, YYYY')} · {levelLabel(t.level)}
                   </div>
                 </div>
+                {/* History: own mousedown so the row's jump doesn't fire too */}
+                <button
+                  type="button"
+                  title={`Past editions (${t.editionCount})`}
+                  aria-label={`${t.name} history`}
+                  onMouseDown={e => { e.preventDefault(); e.stopPropagation(); openHistory(t); }}
+                  style={{
+                    flexShrink: 0, cursor: 'pointer',
+                    background: 'transparent', border: '1px solid #2a2a3a', borderRadius: '6px',
+                    color: '#9ca3af', fontSize: '12px', lineHeight: 1,
+                    padding: '5px 6px',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.background = '#1e1e30'; e.currentTarget.style.color = 'white'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#9ca3af'; }}
+                >
+                  🗓️
+                </button>
               </div>
             );
           })}

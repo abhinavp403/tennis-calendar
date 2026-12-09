@@ -8,8 +8,10 @@ import PlayerProfileDialog from './components/PlayerProfileDialog.jsx';
 import MonthYearPicker from './components/MonthYearPicker.jsx';
 import ChampionsWallDialog from './components/ChampionsWallDialog.jsx';
 import RaceToFinalsDialog from './components/RaceToFinalsDialog.jsx';
+import TournamentHistoryDialog from './components/TournamentHistoryDialog.jsx';
 import { loadInitialData, loadData, getSyncTime, setSyncTime, triggerSync, isWebMode } from './dataSource.js';
 import { cumulativeCompleted, buildPlayerStats } from './utils/playerStats.js';
+import { editionsOf } from './utils/series.js';
 
 function formatSyncTime(iso) {
   if (!iso) return null;
@@ -44,6 +46,8 @@ export default function App() {
   const [flashId, setFlashId] = useState(null);
   const [showChampionsWall, setShowChampionsWall] = useState(false);
   const [showRace, setShowRace] = useState(false);
+  // { tour, seriesKey } of the tournament whose year-over-year history is open
+  const [history, setHistory] = useState(null);
   // Player stat selected from the header search → opens the profile drill-down
   const [profilePlayer, setProfilePlayer] = useState(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
@@ -342,7 +346,11 @@ export default function App() {
         </div>
 
         {/* Search / jump to tournament */}
-        <TournamentSearch allData={data.tournaments} onJump={jumpToTournament} />
+        <TournamentSearch
+          allData={data.tournaments}
+          onJump={jumpToTournament}
+          onHistory={t => setHistory({ tour: t.tour, seriesKey: t.seriesKey })}
+        />
 
         {/* Search Player Stats (YTD) → open profile */}
         <PlayerSearch players={ytdPlayers} onSelect={setProfilePlayer} />
@@ -463,6 +471,16 @@ export default function App() {
           season={currentDate.year()}
           tour={tour}
           onClose={() => setShowChampionsWall(false)}
+        />
+      )}
+
+      {history && (
+        <TournamentHistoryDialog
+          editions={editionsOf(data.tournaments[history.tour], history.seriesKey)}
+          tour={history.tour}
+          players={data.players?.[history.tour]}
+          onJump={t => { setHistory(null); jumpToTournament({ ...t, tour: history.tour }); }}
+          onClose={() => setHistory(null)}
         />
       )}
 
