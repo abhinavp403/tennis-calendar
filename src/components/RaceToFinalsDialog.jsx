@@ -85,18 +85,22 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
   }, [onClose, showInfo]);
 
   const accentColor = tour === 'atp' ? '#3388ff' : '#e060aa';
-  // race.json keeps one season. Show it only for the current season, so last
-  // year's final standings don't sit under the new season's Finals in January
-  // (older race.json files without `season` are taken as current).
+  // race.json keeps one season. Hide it only when it's from an earlier season,
+  // so last year's final standings don't sit under the new season's Finals in
+  // January. A *later* season is fine: fetchRace switches at midnight UTC,
+  // while it's still Dec 31 locally in the Americas. (race.json files without
+  // `season` are taken as current.)
   const season = dayjs().year();
-  const isCurrentSeason = race?.season == null || race.season === season;
-  const players = isCurrentSeason ? (race?.players ?? []) : [];
+  const raceSeason = race?.season ?? season;
+  const players = raceSeason >= season ? (race?.players ?? []) : [];
   // Once the Finals are over the race is settled; Wikipedia also drops its
   // "as of" marker then, so label the standings as final instead.
   const isFinal = players.length > 0 && finals && dayjs(finals.end).isBefore(dayjs(), 'day');
   const leaderPts = players[0]?.points || 1;
-  const cutoffPts = players.find(p => p.rank === CUTOFF)?.points;
-  const firstOutPts = players.find(p => p.rank === CUTOFF + 1)?.points;
+  // By position, not rank: tied players share a rank, so there may be two at
+  // #8 and no #9 (early in a season most points are tied).
+  const cutoffPts = players[CUTOFF - 1]?.points;
+  const firstOutPts = players[CUTOFF]?.points;
 
   const finalsLine = finals
     ? `${finals.name} · ${finals.location?.split(',')[0]} · ${dayjs(finals.start).format('MMM D')}–${dayjs(finals.end).format('MMM D')}`
@@ -196,8 +200,8 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
             </div>
 
             <div style={{ overflowY: 'auto', padding: '5px 25px 15px' }}>
-              {players.map(player => {
-                const inside = player.rank <= CUTOFF;
+              {players.map((player, i) => {
+                const inside = i < CUTOFF;
                 // Inside the cutoff: cushion over the first player out.
                 // Outside: points still needed to reach #8.
                 let gap = null;
@@ -207,7 +211,7 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
                 const isOpen = canExpand && expanded === player.name;
 
                 return (
-                  <div key={player.rank}>
+                  <div key={player.name}>
                     <div
                       onClick={canExpand ? () => setExpanded(isOpen ? null : player.name) : undefined}
                       title={canExpand ? (isOpen ? 'Hide breakdown' : 'Show where the points came from') : undefined}
@@ -292,8 +296,8 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
 
                     {isOpen && <Breakdown results={player.results} tour={tour} />}
 
-                    {/* Qualification cutoff line after #8 */}
-                    {player.rank === CUTOFF && (
+                    {/* Qualification cutoff line after the 8th player */}
+                    {i === CUTOFF - 1 && players.length > CUTOFF && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '6px 0' }}>
                         <div style={{ flex: 1, borderTop: '2px dashed #f87171' }} />
                         <span style={{ fontSize: '12.5px', fontWeight: '800', color: '#f87171', letterSpacing: '0.6px' }}>
@@ -309,7 +313,7 @@ export default function RaceToFinalsDialog({ race, finals, tour, onClose }) {
 
             <div style={{ padding: '12px 25px 18px', borderTop: '1px solid #1e1e30', fontSize: '13px', color: '#6b7280', lineHeight: 1.5, flexShrink: 0 }}>
               Top {CUTOFF} qualify. GAP shows each player's cushion over #{CUTOFF + 1}, or the points still needed to reach #{CUTOFF}.
-              {' '}Exception: a {new Date().getFullYear()} Grand Slam champion ranked 8–20 takes the 8th spot.
+              {' '}Exception: a {raceSeason} Grand Slam champion ranked 8–20 takes the 8th spot.
             </div>
           </>
         )}

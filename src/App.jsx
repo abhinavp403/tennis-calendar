@@ -487,7 +487,12 @@ export default function App() {
       {showRace && (
         <RaceToFinalsDialog
           race={data.race?.[tour]}
-          finals={tourTournaments.find(t => /finals/i.test(t.name) && t.start.startsWith(String(dayjs().year())))}
+          // The season-ending Finals (level 1500) — not a name match, which also
+          // caught the Billie Jean King Cup / Davis Cup Finals (team events).
+          // Its year follows the race's season when that's ahead of the local
+          // year (New Year's Eve in the Americas, after the UTC switch).
+          finals={tourTournaments.find(t => t.level === 1500 &&
+            t.start.startsWith(String(Math.max(data.race?.[tour]?.season ?? 0, dayjs().year()))))}
           tour={tour}
           onClose={() => setShowRace(false)}
         />
