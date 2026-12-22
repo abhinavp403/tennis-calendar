@@ -530,6 +530,7 @@ export default function App() {
           { color: '#3b82f6', glow: 'rgba(59,130,246,0.4)', label: '500' },
           { color: '#8b8fa8', glow: 'rgba(139,143,168,0.3)', label: '250' },
           { color: '#14b8a6', glow: 'rgba(20,184,166,0.4)', label: 'Team' },
+          { color: '#f43f5e', glow: 'rgba(244,63,94,0.4)', label: 'Exhibition' },
         ].map(item => (
           <div key={item.label} className="flex items-center gap-2">
             <div

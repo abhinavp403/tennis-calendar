@@ -410,7 +410,7 @@ function playersToProfile(tournaments, rankings, race) {
   };
   for (const tour of ['atp', 'wta']) {
     for (const t of tournaments?.[tour] ?? []) {
-      if (t.level === 'team') continue; // won by nations — no player profiles
+      if (t.level === 'team' || t.level === 'exhibition') continue; // nations / not tour events — no player profiles
       add(tour, t.winner, t.winner_full);
       add(tour, t.runner_up, t.runner_up_full);
     }

@@ -308,6 +308,52 @@ async function fetchTeamResult(tournament) {
   return null;
 }
 
+// ─── Exhibitions (Six Kings Slam) ───────────────────────────────────────────
+//
+// The page has no singles subpage and no "def." line, and its infobox `champ`
+// can't be trusted (2026's named Sinner weeks before the event, after he'd
+// withdrawn). The final is read from the results bracket instead — the RD3
+// pair of {{#invoke:bracket|8TeamBracket}}, the winner marked in bold:
+//
+//   | RD3-team1={{flagicon|ESP}} [[Carlos Alcaraz]]       | RD3-score1-1=2 …
+//   | RD3-team2='''{{flagicon|ITA}} [[Jannik Sinner]]'''  | RD3-score2-1='''6''' …
+
+/** The final from an exhibition's bracket wikitext, or null until it's played. */
+export function parseBracketFinal(wikitext) {
+  // A field's value runs to the next "|" or newline, but may contain [[a|b]]
+  // links and {{flagicon|ITA}} templates.
+  const field = k => wikitext?.match(new RegExp(`\\|\\s*${k}\\s*=((?:\\[\\[[^\\]]*\\]\\]|\\{\\{[^}]*\\}\\}|[^|\\n])*)`))?.[1]?.trim() ?? '';
+  const side = n => {
+    const raw = field(`RD3-team${n}`);
+    const link = raw.match(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/);
+    const sets = [1, 2, 3, 4, 5]
+      .map(i => field(`RD3-score${n}-${i}`).replace(/'''/g, ''))
+      .filter(Boolean)
+      .map(s => ({ games: Number(s.match(/^\d+/)?.[0]), sup: s.match(/<sup>([^<]*)<\/sup>/)?.[1] ?? '' }));
+    return { name: link ? cleanPlayerName(link[2] || link[1]) : null, bold: raw.includes("'''"), sets };
+  };
+  const [a, b] = [side(1), side(2)];
+  if (!a.name || !b.name || a.bold === b.bold || !a.sets.length || a.sets.length !== b.sets.length) return null;
+  const [win, lose] = a.bold ? [a, b] : [b, a];
+  const parts = [];
+  let retired = false;
+  win.sets.forEach((w, i) => {
+    const l = lose.sets[i];
+    if (!Number.isInteger(w.games) || !Number.isInteger(l.games)) return;
+    if (/^r/i.test(w.sup) || /^r/i.test(l.sup)) retired = true;
+    if (retired && w.games === 0 && l.games === 0) return; // retired before a game
+    // Tie-break points belong to the side that lost the set: "7–6(4)", "6–7(5)".
+    const tb = w.games < l.games ? w.sup : l.games < w.games ? l.sup : '';
+    parts.push(`${w.games}–${l.games}${/^\d+$/.test(tb) && Math.abs(w.games - l.games) === 1 ? `(${tb})` : ''}`);
+  });
+  if (!parts.length) return null;
+  return { winner: win.name, runner_up: lose.name, score: parts.join(', ') + (retired ? ' ret.' : '') };
+}
+
+async function fetchExhibitionResult(tournament) {
+  return parseBracketFinal(await getWikitext(`${tournament.end.slice(0, 4)} ${tournament.name}`));
+}
+
 export async function fetchMissingResults(dataPath = DATA_PATH) {
   // Read from the local cache when present (the Electron app passes its userData
   // path); otherwise pull the live Gist (CLI / launchd — there is no repo data/).
@@ -332,7 +378,9 @@ export async function fetchMissingResults(dataPath = DATA_PATH) {
       try {
         const result = tournament.level === 'team'
           ? await fetchTeamResult(tournament)
-          : await fetchResultForTournament(tournament, tour);
+          : tournament.level === 'exhibition'
+            ? await fetchExhibitionResult(tournament)
+            : await fetchResultForTournament(tournament, tour);
         if (result) {
           const changed =
             tournament.winner !== result.winner ||

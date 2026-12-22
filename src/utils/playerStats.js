@@ -5,7 +5,7 @@
 // for the leaderboard's scoring and ordering.
 
 import dayjs from 'dayjs';
-import { isTeamEvent } from './levels.js';
+import { isPlayerEvent } from './levels.js';
 
 const SURFACES = ['Hard', 'Indoor Hard', 'Clay', 'Grass'];
 const surfaceKey = s => (SURFACES.includes(s) ? s : 'Hard');
@@ -27,8 +27,8 @@ export function cumulativeCompleted(tourTournaments, currentDate) {
   return (tourTournaments ?? [])
     .filter(t =>
       t.winner &&
-      // Davis Cup / BJK Cup: won by a nation, not a player — no player stats.
-      !isTeamEvent(t) &&
+      // Davis Cup / BJK Cup (won by a nation) and exhibitions: no player stats.
+      isPlayerEvent(t) &&
       dayjs(t.end).isBefore(today) &&
       dayjs(t.end).isSameOrAfter(seasonStart) &&
       dayjs(t.end).isSameOrBefore(monthEnd)

@@ -39,6 +39,7 @@ LEVEL_LABELS = {
     500:  "500",
     250:  "250",
     "team": "Team",
+    "exhibition": "Exhibition",
 }
 
 

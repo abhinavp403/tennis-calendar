@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isTeamEvent } from '../utils/levels.js';
+import { isPlayerEvent } from '../utils/levels.js';
 import dayjs from 'dayjs';
 
 const LEVEL_STYLES = {
@@ -54,8 +54,9 @@ export default function ChampionsWallDialog({ tournaments, tour, season, onClose
   const today = dayjs();
 
   const completed = tournaments
-    // Team events are won by nations — this wall and its counts are per player.
-    .filter(t => t.winner && !isTeamEvent(t) && dayjs(t.end).isBefore(today) && dayjs(t.end).year() === season)
+    // Team events are won by nations, exhibitions aren't titles — this wall and
+    // its counts are per player, tour titles only.
+    .filter(t => t.winner && isPlayerEvent(t) && dayjs(t.end).isBefore(today) && dayjs(t.end).year() === season)
     .sort((a, b) => (a.end > b.end ? 1 : -1));
 
   // Season summary

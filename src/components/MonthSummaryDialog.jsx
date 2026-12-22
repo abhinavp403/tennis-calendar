@@ -8,6 +8,7 @@ const LEVEL_STYLES = {
   500:  { bg: '#1e3a5f', border: '#3b82f6', text: '#93c5fd' },
   250:  { bg: '#1f2937', border: '#6b7280', text: '#d1d5db' },
   team: { bg: '#0f3d3a', border: '#14b8a6', text: '#99f6e4' },
+  exhibition: { bg: '#4c0519', border: '#f43f5e', text: '#fecdd3' },
 };
 
 export default function MonthSummaryDialog({ monthLabel, completedTournaments, tour, onClose }) {
