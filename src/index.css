@@ -67,7 +67,9 @@ body {
 .month-enter-fade  { animation: month-fade 0.18s ease-out; }
 
 /* Day cells: compact on small screens */
-.day-cell { min-height: 100px; padding: 6px; }
+/* A floor, not a size: on desktop the rows stretch to fill the window. Below
+   this the calendar area scrolls on its own and the legend stays visible. */
+.day-cell { min-height: 64px; padding: 6px; }
 @media (max-width: 640px) {
   .day-cell { min-height: 60px; padding: 4px; }
 }

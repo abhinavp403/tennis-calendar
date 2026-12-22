@@ -167,7 +167,9 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen flex flex-col"
+      // From sm up the app is exactly one window tall, so the level legend
+      // stays on screen; the calendar rows share the height left over.
+      className="min-h-screen flex flex-col sm:h-dvh sm:overflow-hidden"
       style={{
         background: 'linear-gradient(135deg, #0a0a12 0%, #0d0d1a 40%, #0a0f1e 100%)',
         color: 'white',
@@ -431,7 +433,7 @@ export default function App() {
       </div>
 
       {/* Calendar */}
-      <main className="flex-1 p-3 sm:p-6 overflow-auto">
+      <main className="flex-1 min-h-0 flex flex-col p-3 sm:p-6 overflow-auto">
         {isLoading ? (
           /* Skeleton: day-label row + 6-week shimmering grid while Gist data loads */
           <div className="w-full" aria-busy="true" aria-label="Loading tournament data">
@@ -449,7 +451,7 @@ export default function App() {
         ) : (
           <div
             key={`${currentDate.format('YYYY-MM')}-${tour}`}
-            className={navDir === 'left' ? 'month-enter-left' : navDir === 'right' ? 'month-enter-right' : 'month-enter-fade'}
+            className={`flex-1 min-h-0 flex flex-col ${navDir === 'left' ? 'month-enter-left' : navDir === 'right' ? 'month-enter-right' : 'month-enter-fade'}`}
           >
             <Calendar
               currentDate={currentDate}
@@ -519,9 +521,10 @@ export default function App() {
       )}
 
       {/* Legend */}
+      {/* Sticky so phones, where the page itself scrolls, keep it in view too. */}
       <footer
-        className="px-3 sm:px-6 py-3 flex flex-wrap items-center gap-3 sm:gap-6"
-        style={{ borderTop: '1px solid #1e2040', background: 'rgba(10,10,20,0.8)' }}
+        className="sticky bottom-0 z-10 px-3 sm:px-6 py-3 flex flex-wrap items-center gap-3 sm:gap-6"
+        style={{ borderTop: '1px solid #1e2040', background: 'rgba(10,10,20,0.95)', backdropFilter: 'blur(6px)' }}
       >
         <span className="text-xs font-semibold mr-2" style={{ color: '#4b5580', letterSpacing: '1px' }}>LEVEL</span>
         {[

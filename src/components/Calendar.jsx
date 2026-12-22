@@ -53,8 +53,10 @@ export default function Calendar({ currentDate, tournaments, allTournaments, tou
     }),
   ];
 
-  // Pad to full 6-week grid so height stays consistent
-  while (cells.length < 42) cells.push(null);
+  // Pad the last week out to Saturday. Only the weeks the month needs are drawn
+  // (4–6); the rows stretch to fill the window, so the grid's height stays the
+  // same from month to month without blank padding rows.
+  while (cells.length % 7 !== 0) cells.push(null);
 
   const accentColor = tour === 'atp' ? '#0066cc' : '#be398d';
   const monthLabel = currentDate.format('MMMM YYYY');
@@ -93,7 +95,7 @@ export default function Calendar({ currentDate, tournaments, allTournaments, tou
   const prevRankings = activeRankingIdx > 0 ? tourRankings[sortedRankingKeys[activeRankingIdx - 1]] : null;
 
   return (
-    <div className="w-full">
+    <div className="w-full flex-1 min-h-0 flex flex-col">
       {/* Month action buttons — above the grid for visibility */}
       {(completedThisMonth.length > 0 || cumulativeTournaments.length > 0 || rankings) && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
@@ -182,8 +184,8 @@ export default function Calendar({ currentDate, tournaments, allTournaments, tou
         ))}
       </div>
 
-      {/* Day cells */}
-      <div className="grid grid-cols-7" style={{ gap: '4px' }}>
+      {/* Day cells — rows share the height left in the window */}
+      <div className="grid grid-cols-7 flex-1" style={{ gap: '4px', gridAutoRows: '1fr' }}>
         {cells.map((cell, i) =>
           cell === null ? (
             <div key={`pad-${i}`} className="day-cell" style={{ padding: 0 }} />
