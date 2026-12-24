@@ -308,7 +308,7 @@ async function fetchTeamResult(tournament) {
   return null;
 }
 
-// ─── Exhibitions (Six Kings Slam) ───────────────────────────────────────────
+// ─── Exhibitions (Six Kings Slam, The Six) ──────────────────────────────────
 //
 // The page has no singles subpage and no "def." line, and its infobox `champ`
 // can't be trusted (2026's named Sinner weeks before the event, after he'd
@@ -350,8 +350,34 @@ export function parseBracketFinal(wikitext) {
   return { winner: win.name, runner_up: lose.name, score: parts.join(', ') + (retired ? ' ret.' : '') };
 }
 
+// Exhibitions whose editions live as sections of one series article rather than
+// on "<year> <name>" pages. The Six (WTA, Incheon) had no 2026 page; its bracket
+// sits under "== 2026 Edition ==" on "The Six (tennis)" ("The Six" alone is the
+// disambiguation-prone band/musical title).
+const EXHIBITION_SERIES_PAGE = {
+  'The Six': 'The Six (tennis)',
+};
+
+/** One edition's section of a series article: "== 2026 Edition ==" up to the next heading at its level. */
+export function yearSection(wikitext, year) {
+  const m = wikitext?.match(new RegExp(`^(=+)\\s*${year}\\b[^\\n]*?\\1\\s*$`, 'm'));
+  if (!m) return null;
+  const rest = wikitext.slice(m.index + m[0].length);
+  const next = rest.search(new RegExp(`^={1,${m[1].length}}[^=]`, 'm'));
+  return next < 0 ? rest : rest.slice(0, next);
+}
+
 async function fetchExhibitionResult(tournament) {
-  return parseBracketFinal(await getWikitext(`${tournament.end.slice(0, 4)} ${tournament.name}`));
+  const year = tournament.end.slice(0, 4);
+  // A dedicated edition page wins once Wikipedia has one…
+  for (const title of [`${year} ${tournament.name}`, `${year} ${tournament.name} (tennis)`]) {
+    const result = parseBracketFinal(await getWikitext(title));
+    if (result) return result;
+  }
+  // …otherwise only that year's section of the series article, so another
+  // edition's bracket on the same page can never be read as this one's.
+  const series = EXHIBITION_SERIES_PAGE[tournament.name];
+  return series ? parseBracketFinal(yearSection(await getWikitext(series), year)) : null;
 }
 
 export async function fetchMissingResults(dataPath = DATA_PATH) {
