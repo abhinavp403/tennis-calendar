@@ -404,7 +404,9 @@ export default function App() {
           ) : (
             <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', flex: 1 }}>
               {upcoming.map(t => {
-                const days = dayjs(t.start).diff(dayjs(), 'day');
+                // Calendar days from today, not 24-hour periods from now — a
+                // start tomorrow is 0.5 "days" away at noon, which read as today.
+                const days = dayjs(t.start).diff(dayjs().startOf('day'), 'day');
                 const label = days <= 0 ? 'starts today' : days === 1 ? 'tomorrow' : `in ${days}d`;
                 const surfaceColor = SURFACE_FILTERS.find(s => s.key === t.surface)?.color || '#9ca3af';
                 return (
